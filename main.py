@@ -1,56 +1,57 @@
-#!/usr/bin/env python3
-"""The Dinner Table Argument Line (variant 2).
+"""One sharp dinner-table argument line about ice cubes.
 
-Writes one sharp, funny sentence arguing an unpopular food opinion to
-/output/entry.txt, per the make.fun program/v1 harness contract.
-
-The line: ice cubes are just frozen tap water the restaurant sells
-you by the glass, with the counted detail of the glass already half
-empty before the first sip as the proof. One sentence, plain text,
-no network, pure stdlib, deterministic. Genuinely different from the
-first entry (pasta and cutlery): different food, different argument,
-different image.
+The program emits a single unpopular food opinion as plain UTF-8 text,
+one line and nothing else. The competition gate allows 1 to 180
+characters, so the line below is kept comfortably inside that window.
 """
 
 import os
-import sys
-
-# The entry line. Exactly one sentence, plain text, 129 characters,
-# 24 words: an unpopular food opinion that could start an argument
-# at any dinner table, and a concrete image everyone at the table
-# has seen happen.
-LINE = (
-    "Ice cubes are just frozen tap water the restaurant sells you "
-    "by the glass, and yours is already half empty before your "
-    "first sip."
-)
-
-MAX_CHARS = 180
 
 
-def validate(text):
-    """Mirror the sealed gate: UTF-8 text, 1 to 180 chars, not only whitespace."""
-    if not text or not text.strip():
-        raise ValueError("entry is empty or only whitespace")
-    if len(text) > MAX_CHARS:
-        raise ValueError(
-            "entry is %d characters, over the %d cap" % (len(text), MAX_CHARS)
-        )
-    if text.count("\n") > 0:
-        raise ValueError("entry must be a single line")
-    text.encode("utf-8")
-    return text
+DINNER_LINE = "Ice cubes are just frozen tap water the restaurant sells you by the glass, and yours is already half empty before your first sip."
+
+
+def line_passes_gate(text):
+    """Return True only when *text* fits the competition gate.
+
+    The gate wants UTF-8 text of 1 to 180 characters, a single line,
+    and more than just whitespace.
+    """
+    if not isinstance(text, str):
+        return False
+    if not 1 <= len(text) <= 180:
+        return False
+    if any(ord(ch) < 32 for ch in text):
+        return False
+    if not text.strip():
+        return False
+    return True
+
+
+def pick_output_dir():
+    """Resolve the output directory from the environment.
+
+    OUTPUT_DIR wins, then MAKEFUN_OUTPUT_DIR, then the default /output.
+    A blank value counts as unset, so an empty variable cannot point
+    the program at the current directory by accident.
+    """
+    for name in ("OUTPUT_DIR", "MAKEFUN_OUTPUT_DIR"):
+        value = os.environ.get(name)
+        if value and value.strip():
+            return value
+    return "/output"
 
 
 def main():
-    out_dir = os.environ.get("OUTPUT_DIR", "/output")
+    """Validate the line, then write it to entry.txt in the output dir."""
+    if not line_passes_gate(DINNER_LINE):
+        raise SystemExit("entry line fails the gate")
+    out_dir = pick_output_dir()
     os.makedirs(out_dir, exist_ok=True)
-    text = validate(LINE)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-    return 0
+    target = os.path.join(out_dir, "entry.txt")
+    with open(target, "w", encoding="utf-8", newline="") as handle:
+        handle.write(DINNER_LINE)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
